@@ -75,13 +75,32 @@ def test_skip_existing_url_even_with_preview_and_limit_only_new(bookmarks, capsy
     assert len(list(iter_entries())) == 2
 
 
+def test_same_page_in_two_folders_is_added_once(bookmarks, capsys):
+    bookmarks.write_text("""<!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <DL><p>
+            <DT><H3>Layouts</H3>
+            <DL><p><DT><A HREF="https://example.org/grid">First</A></DL><p>
+            <DT><H3>Inspiration</H3>
+            <DL><p><DT><A HREF="https://example.org/grid">Second</A></DL><p>
+        </DL><p>""", encoding="utf-8")
+    args = ["import", "bookmarks", "--file", str(bookmarks)]
+    main(args)
+    preview = capsys.readouterr().out
+    assert "1 new" in preview and "1 duplicate" in preview and "Second" not in preview
+    assert not list(iter_entries())
+    main([*args, "--apply"])
+    main([*args, "--apply"])
+    assert [entry.title for entry in iter_entries()] == ["First"]
+
+
 def test_reject_unsafe_and_malformed_links(bookmarks, capsys):
     bad = [
         "", "/relative", "//example.org", "data:text/html,hi", "ftp://example.org",
         "file:///tmp/example", "mailto:hello@example.org", "java&#10;script:alert(1)",
         "https:///path", "http://[", "https://example.org:99999", "http://example.org:abc",
         "https://user:secret@example.org/", "http://example.org\\@localhost",
-        "https://bad host.org", "http://example.org/&#27;[0m", "http://localhost:8000",
+        "https://bad host.org", "http://example.org/\x1b[0m", "http://example.org/&#10;x",
+        "http://localhost:8000", "http://host.local", "http://home.arpa", "http://[::ffff:127.0.0.1]",
         "http://127.1", "https://[::1]/", "http://192.168.1.2", "http://169.254.169.254/",
     ]
     links = "".join(f'<DT><A HREF="{url}">Hidden</A>' for url in bad)
@@ -90,6 +109,19 @@ def test_reject_unsafe_and_malformed_links(bookmarks, capsys):
     out = capsys.readouterr().out
     assert f"{len(bad)} invalid" in out and "secret" not in out
     assert not list(iter_entries())
+
+
+def test_limit_and_plain_text_preview(bookmarks, capsys):
+    bookmarks.write_text(
+        '<dl><dt><a href="https://example.org/a">A\x1b[31m <b>card</b></a>'
+        '<dt><a href="https://example.org/b">Second</a></dl>', encoding="utf-8",
+    )
+    args = ["import", "bookmarks", "--file", str(bookmarks), "--limit", "1"]
+    main(args)
+    out = capsys.readouterr().out
+    assert "card" in out and "\x1b" not in out and "Second" not in out
+    main([*args, "--apply"])
+    assert [entry.url for entry in iter_entries()] == ["https://example.org/a"]
 
 
 def test_require_explicit_file_and_keep_import_all_separate(bookmarks):

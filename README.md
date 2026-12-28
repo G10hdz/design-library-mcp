@@ -161,9 +161,39 @@ python -m uv run python -m designlib <command>
 | `categorize` | `categorize` (sort new entries), `categorize --force` (redo all after editing the taxonomy), `--no-meaning` (rules only) |
 | `serve` | `serve --open` (`--port 8001`, `--reload` while developing) |
 | `import` | `import all` (every code library), or one of: `hyperui` (`--dark`), `uiverse` (`--category buttons,cards`), `shadcn`, `magicui`, `flowbite`, `daisyui`, `tokens`, `icons`, `framework7`, `konsta`, `reactnative`, `nativeapps`, `saaslandingpage`, `designprompts`, `collectui`, `penpot`, `guidelines`. Default: everything; `--limit N` for a sample |
+| `import bookmarks` | `import bookmarks --file bookmarks.html` previews a local browser export. Add `--apply` to save. |
 | `mcp` | Used by Claude; waits silently for a client |
 
 `add` options: `--title`, `--framework`, `--rating 1-5`, `--favorite`, `--no-fetch` (don't contact the site).
+
+### Import browser bookmarks offline
+
+Export your bookmarks as HTML (Netscape format, UTF-8). Keep the file outside the
+repository. If you want a private collection, set `DESIGNLIB_LIBRARY` to a directory
+outside the checkout before running either command. The default library tracks JSON in Git.
+
+```sh
+designlib import bookmarks --file "/path/to/bookmarks.html" --limit 20
+designlib import bookmarks --file "/path/to/bookmarks.html" --limit 20 --apply
+```
+
+Preview lists titles and sources in your terminal without writing files. Both commands
+read the export and the current collection again. The limit counts new links in file
+order and stops the scan there. Omit it for the whole export. Repeating a limited
+import picks up the next batch. `import all` never reads bookmarks.
+
+Each new link becomes a searchable `screen` tagged `bookmark` with a `link-only`
+license. The importer keeps the title and URL, including any query parameters that
+may contain private information. It ignores folder names, icons and descriptions.
+It never opens a browser profile, visits a page, downloads images or loads a model.
+Only absolute HTTP(S) URLs are eligible. The importer rejects embedded credentials,
+malformed hosts, local names such as localhost and non-public IP literals. These
+offline checks cannot verify where a hostname resolves or whether a site is trustworthy.
+
+For bookmarks, the first occurrence of a page wins. An existing reference to the
+same page always wins, even if it has code or a preview image. The library's URL
+comparison ignores case, scheme, leading `www.`, trailing slashes, query and fragment.
+This can group distinct pages that differ only by query or path case.
 
 ## 6. Your library
 
@@ -200,7 +230,7 @@ preview_image_url, local_image, when_to_use, avoid_when, my_rating (1-5), favori
   (shown as a hotlink with no referrer). Their images and content are never downloaded.
 - **Fetching is polite**: checks `robots.txt`, sends an honest User-Agent, waits 2 s between requests to
   the same site, reads at most 1 MB, and only reads metadata.
-- **Importers verify the repo's LICENSE file** before reading anything, and stop if it isn't open.
+- **Code importers verify the source repo's LICENSE file** and stop if it isn't open.
 
 ### No duplicates
 

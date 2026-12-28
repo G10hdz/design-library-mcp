@@ -14,6 +14,7 @@ Commands:
 
 import argparse
 import sys
+from pathlib import Path
 
 from designlib import config
 from designlib.core.fetch import FetchError
@@ -26,7 +27,7 @@ TYPES = [t.value for t in EntryType]
 CODE_IMPORTERS = ["hyperui", "uiverse", "shadcn", "magicui", "flowbite", "daisyui", "tokens", "icons",
                   "framework7", "konsta", "reactnative", "nativeapps"]
 WEB_IMPORTERS = ["collectui", "saaslandingpage", "designprompts", "penpot", "guidelines"]
-IMPORTERS = [*CODE_IMPORTERS, *WEB_IMPORTERS, "all"]
+IMPORTERS = [*CODE_IMPORTERS, *WEB_IMPORTERS, "bookmarks", "all"]
 FRAMEWORKS = [f.value for f in Framework]
 
 
@@ -139,6 +140,11 @@ def cmd_serve(args: argparse.Namespace) -> None:
 
 def run_importer(name: str, args: argparse.Namespace) -> str:
     """Run one importer and return a one-line summary."""
+    if name == "bookmarks":
+        from designlib.importers import bookmarks
+
+        return bookmarks.run(args.file, limit=args.limit, apply=args.apply)
+
     from designlib.importers import (
         collectui, daisyui, flowbite, framework7, galleries, guidelines, hyperui, icons, konsta,
         magicui, nativeapps, reactnative, shadcn, tokens, uiverse,
@@ -166,6 +172,12 @@ def run_importer(name: str, args: argparse.Namespace) -> str:
 
 def cmd_import(args: argparse.Namespace) -> None:
     from designlib.importers.common import ImportStopped
+
+    if args.name == "bookmarks":
+        if not args.file or args.limit < 0 or args.dark or args.category is not None or args.refresh:
+            sys.exit("Usage: designlib import bookmarks --file FILE [--limit N] [--apply]")
+    elif args.file or args.apply:
+        sys.exit("--file and --apply are only for import bookmarks")
 
     # "all" = every open-license code library. Galleries and Collect UI fetch from
     # websites, so they're run on their own, on purpose.
@@ -236,6 +248,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     imp = commands.add_parser("import", help="import a library or gallery ('all' = every code library)")
     imp.add_argument("name", choices=IMPORTERS)
+    imp.add_argument("--file", type=Path, help="bookmarks: local browser HTML export to preview")
+    imp.add_argument("--apply", action="store_true", help="bookmarks: save the new links")
     imp.add_argument("--limit", type=int, default=0, help="max entries; default 0 = everything (code libraries spread a limit across categories)")
     imp.add_argument("--dark", action="store_true", help="hyperui: also import dark variants")
     imp.add_argument("--category", help="uiverse: only these folders, e.g. 'buttons,cards'")
