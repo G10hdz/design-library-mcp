@@ -32,6 +32,7 @@ test at an empty temporary library (`DESIGNLIB_LIBRARY`), web fetches use
 | `test_search.py` | Full-text search, prefix and plural matching, every filter and sort, FTS syntax can't crash it |
 | `test_fetch.py` | robots.txt is respected, honest User-Agent, 2 s per-host delay, 1 MB read cap, HTML only |
 | `test_cli.py` | `add`, `list`, `search`, `rebuild` |
+| `test_bookmarks.py` | Synthetic browser exports, offline preview and apply, URL filtering, duplicates, limits and keyword search |
 | `test_web.py` | Every gallery route (FastAPI `TestClient`): HTMX partials, filters, sandboxed previews, add/edit/delete, uploads, favorites |
 | `test_importers.py` | License check stops non-open repos, HyperUI and Uiverse parsing, re-imports keep your edits |
 | `test_mcp.py` | All 6 MCP tools, their descriptions, and a real stdio round trip (starts `python -m designlib mcp` like Claude does) |
